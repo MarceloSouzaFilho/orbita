@@ -1,0 +1,17 @@
+bin/
+obj/
+.vs/
+node_modules/
+.next/
+out/
+coverage/
+TestResults/
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.user
+*.log
+.DS_Store
