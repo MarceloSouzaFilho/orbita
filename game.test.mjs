@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, landing, step } from "./game.mjs";
+import {
+  create,
+  delayFor,
+  landing,
+  levelFor,
+  step,
+  transition,
+} from "./game.mjs";
 
 test("starts with an empty 9 by 16 board, a corner and a bar", () => {
   const state = create();
@@ -95,4 +102,73 @@ test("blocked spawn ends play until restart", () => {
     assert.equal(step(result, action), result);
   }
   assert.equal(create().over, false);
+});
+
+test("difficulty increases every five lines and stops at 140 ms", () => {
+  for (const [lines, level, delay] of [
+    [0, 1, 850],
+    [4, 1, 850],
+    [5, 2, 775],
+    [6, 2, 775],
+    [49, 10, 175],
+    [50, 11, 140],
+    [100, 21, 140],
+  ]) {
+    assert.equal(levelFor(lines), level);
+    assert.equal(delayFor(lines), delay);
+  }
+});
+
+test("movement keeps the state identity only when blocked", () => {
+  const start = create(0);
+  for (const action of ["left", "right", "rotate", "down"]) {
+    const event = transition(start, action);
+    assert.notEqual(event.game, start);
+    assert.deepEqual(event.locked, []);
+    assert.deepEqual(event.cleared, []);
+    assert.equal(event.levelUp, false);
+  }
+  start.active.x = 0;
+  assert.equal(transition(start, "left").game, start);
+  start.board[0][1] = 1;
+  assert.equal(transition(start, "rotate").game, start);
+});
+
+test("automatic and instant locks report the same pre-collapse coordinates", () => {
+  const state = step(create(42), "rotate");
+  state.lines = 4;
+  state.score = 400;
+  state.board[15].fill(2)[3] = 0;
+  state.board[14].fill(2).fill(0, 3, 5);
+  const event = transition(state, "drop");
+  assert.deepEqual(event.locked, [
+    [4, 14],
+    [3, 14],
+    [3, 15],
+  ]);
+  assert.deepEqual(event.cleared, [14, 15]);
+  assert.equal(event.levelUp, true);
+  assert.equal(event.game.score, 800);
+  assert.equal(event.game.lines, 6);
+  state.active.y = 14;
+  assert.deepEqual(transition(state, "down"), event);
+  const next = transition(event.game, "left");
+  assert.equal(next.levelUp, false);
+  assert.deepEqual(next.cleared, []);
+  assert.deepEqual(next.locked, []);
+});
+
+test("a terminal lock is emitted once and a fresh game resets all counters", () => {
+  const state = step(create(), "left");
+  state.board[0][5] = 5;
+  const { game, locked } = transition(state, "drop");
+  assert.equal(game.over, true);
+  assert.equal(locked.length, 3);
+  const after = transition(game, "drop");
+  assert.equal(after.game, game);
+  assert.deepEqual(after.locked, []);
+  const reset = create();
+  assert.equal(reset.score, 0);
+  assert.equal(reset.lines, 0);
+  assert.equal(reset.board.flat().some(Boolean), false);
 });
