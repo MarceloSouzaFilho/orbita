@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -30,6 +30,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium firefox webkit
+      - name: Preparar saída de áudio virtual para Web Audio
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=orbita
+          pactl set-default-sink orbita
+          pactl info
       - name: Validar exportação no navegador
         run: |
           node scripts/serve.mjs &
