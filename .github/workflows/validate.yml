@@ -1,0 +1,41 @@
+name: Validar Órbita
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+permissions:
+  contents: read
+concurrency:
+  group: orbita-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BROWSER: chromium
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium firefox webkit
+      - name: Validar exportação no navegador
+        run: |
+          node scripts/serve.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3128/ -o /dev/null
+          npm run test:e2e
+          BROWSER=firefox npm run test:e2e
+          BROWSER=webkit npm run test:e2e

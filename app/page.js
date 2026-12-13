@@ -1,16 +1,20 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { create, step, landing } from "../game.mjs";
+import { useState, useEffect, useRef, useEffectEvent } from "react";
+import { create, transition, delayFor } from "../game.mjs";
+import {
+  defaults,
+  loadSettings,
+  saveSettings,
+  loadRecords,
+  saveRecords,
+  finish,
+  rename,
+} from "../storage.mjs";
+import { createAudio } from "./audio.mjs";
+import { Menu, Settings, Results, Hall, Logo } from "./screens";
+import Playfield from "./playfield";
 
-const demo = ["000000044", "220003004", "122033544", "112633555", "666611220"];
-const controls = [
-  ["left", "←", "Esquerda"],
-  ["right", "→", "Direita"],
-  ["rotate", "↑", "Girar"],
-  ["down", "↓", "Descer"],
-  ["drop", "⤓", "Soltar"],
-];
 const keys = {
   ArrowLeft: "left",
   ArrowRight: "right",
@@ -18,188 +22,213 @@ const keys = {
   ArrowDown: "down",
   " ": "drop",
 };
-const labels = {
-  ready: "Jogar",
-  paused: "Continuar",
-  over: "Jogar de novo",
-  playing: "Pausar",
-};
-
-function Block({ color, ghost }) {
-  return (
-    <i className={color ? "block c" + color + (ghost ? " ghost" : "") : ""} />
-  );
-}
-
-function Board({ game, mode }) {
-  const rows = game.board.map((row) => row.slice());
-  const { active } = game;
-  if (mode === "ready") {
-    demo.forEach((row, i) => (rows[11 + i] = Array.from(row, Number)));
-  }
-  if (!game.over) {
-    for (const [x, y] of active.cells) {
-      if (mode === "playing")
-        rows[landing(game) + y][active.x + x] = -active.color;
-    }
-    for (const [x, y] of active.cells) {
-      rows[(mode === "ready" ? 3 : active.y) + y][active.x + x] = active.color;
-    }
-  }
-  return rows
-    .flat()
-    .map((v, i) => <Block key={i} color={Math.abs(v)} ghost={v < 0} />);
-}
-
-function Preview({ piece }) {
-  const width = 1 + Math.max(...piece.cells.map(([x]) => x));
-  return (
-    <div className="preview" aria-hidden="true">
-      <div style={{ gridTemplateColumns: "repeat(" + width + ",var(--mini))" }}>
-        {piece.cells.map(([x, y], i) => (
-          <span key={i} style={{ gridArea: y + 1 + " / " + (x + 1) }}>
-            <Block color={piece.color} />
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function Page() {
+  const [screen, setScreen] = useState("menu");
   const [game, setGame] = useState(() => create(1));
-  const [status, setStatus] = useState("ready");
-  const mode = game.over ? "over" : status;
-  const level = 1 + Math.floor(game.lines / 5);
-  const primary = useRef(null);
-
-  function toggle() {
-    if (mode === "ready" || mode === "over") setGame(create());
-    setStatus(mode === "playing" ? "paused" : "playing");
-    primary.current?.blur();
-  }
-
-  function move(action) {
-    setGame((previous) => step(previous, action));
-  }
+  const [settings, setSettings] = useState(defaults);
+  const [records, setRecords] = useState([]);
+  const [result, setResult] = useState(null);
+  const [impact, setImpact] = useState(null);
+  const [recordError, setRecordError] = useState(false);
+  const [settingsError, setSettingsError] = useState(false);
+  const audio = useRef(null);
+  const main = useRef(null);
+  // A referência serializa comandos rápidos antes da próxima renderização.
+  const run = useRef(null);
+  const best = records[0]?.score ?? 0;
+  const inGame = screen === "playing" || screen === "paused";
+  const interval = delayFor(game.lines);
 
   useEffect(() => {
-    if (mode !== "playing") return;
-    const timer = setInterval(
-      () => move("down"),
-      Math.max(140, 850 - 75 * (level - 1)),
-    );
+    const saved = loadSettings();
+    setSettings(saved);
+    setRecords(loadRecords());
+    audio.current = createAudio();
+    audio.current.configure(saved);
+    return () => audio.current.dispose();
+  }, []);
+
+  useEffect(() => {
+    main.current.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [screen]);
+
+  function navigate(next, sound = "menu") {
+    audio.current.setPlaying(next === "playing");
+    audio.current.play(sound);
+    setScreen(next);
+  }
+
+  function start() {
+    const initial = create();
+    const id =
+      window.crypto?.randomUUID?.() ??
+      Date.now() + "-" + Math.random().toString(36).slice(2);
+    run.current = { game: initial, id, count: 0 };
+    setGame(initial);
+    setResult(null);
+    setImpact(null);
+    navigate("playing", "start");
+  }
+
+  function updateRecords(next) {
+    setRecords(next);
+    setRecordError(!saveRecords(next));
+  }
+
+  function configure(patch) {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    setSettingsError(!saveSettings(next));
+    audio.current.configure(next);
+    if (!("volume" in patch)) audio.current.play("menu");
+  }
+
+  function move(action, automatic = false) {
+    const current = run.current;
+    if (!current || screen !== "playing" || current.game.over) return;
+    const event = transition(current.game, action);
+    if (event.game === current.game) return;
+    current.game = event.game;
+    setGame(event.game);
+
+    const play = (name) => audio.current.play(name);
+    if (action === "drop") play("drop");
+    if (event.locked.length) {
+      setImpact({ ...event, key: ++current.count });
+      const count = event.cleared.length;
+      play(count > 1 ? "multi" : count === 1 ? "line" : "lock");
+      if (event.levelUp) play("level");
+    } else if (!automatic) {
+      play(action === "rotate" ? "rotate" : "move");
+    }
+
+    if (event.game.over) {
+      const outcome = finish(records, event.game, current.id);
+      setResult({ ...outcome, id: current.id });
+      if (outcome.position) updateRecords(outcome.records);
+      navigate("over", outcome.isRecord ? "record" : "over");
+    }
+  }
+
+  const tick = useEffectEvent(() => move("down", true));
+  useEffect(() => {
+    if (screen !== "playing") return;
+    const timer = setInterval(() => tick(), interval);
     function pause() {
-      setStatus("paused");
+      if (!run.current?.game.over) navigate("paused", "pause");
+    }
+    function onVisibility() {
+      if (document.hidden) pause();
     }
     window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearInterval(timer);
       window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mode, level]);
+  }, [screen, interval]);
+
+  const onKey = useEffectEvent((event) => {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.target instanceof HTMLInputElement
+    )
+      return;
+    const key = event.key;
+    if (
+      event.target instanceof HTMLButtonElement &&
+      (key === " " || key === "Enter")
+    )
+      return;
+    if (screen === "playing" && Object.hasOwn(keys, key)) {
+      event.preventDefault();
+      if (!event.repeat || key !== " ") move(keys[key]);
+      return;
+    }
+    if (event.repeat) return;
+    if (inGame && ["p", "P", "Enter", "Escape"].includes(key)) {
+      if (screen === "playing") navigate("paused", "pause");
+      else navigate("playing", "resume");
+    } else if (key === "Enter" && (screen === "menu" || screen === "over"))
+      start();
+  });
 
   useEffect(() => {
     function keydown(event) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const key = event.key;
-      if (key === " " && event.target instanceof HTMLButtonElement) return;
-      if (
-        key.toLowerCase() === "p" ||
-        (key === "Enter" && !(event.target instanceof HTMLButtonElement))
-      ) {
-        if (!event.repeat) toggle();
-      } else if (mode === "playing" && Object.hasOwn(keys, key)) {
-        event.preventDefault();
-        if (!event.repeat || key !== " ") move(keys[key]);
-      }
+      if (["Enter", " ", "P", "p", "Escape"].includes(event.key))
+        audio.current.unlock();
+      onKey(event);
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [mode]);
+  }, []);
 
   return (
-    <main>
-      <h1>
-        <span aria-hidden="true">✦</span>ÓRBITA<span aria-hidden="true">✦</span>
-      </h1>
-      <div className="console">
-        <section className="board" aria-label="Tabuleiro de 9 por 16">
-          <Board game={game} mode={mode} />
-          {mode !== "playing" && (
-            <div className="overlay">
-              {mode !== "ready" && (
-                <strong role="status">
-                  {game.over ? "Fim de jogo" : "Pausa"}
-                </strong>
-              )}
-              <button ref={primary} className="play" onClick={toggle}>
-                <span aria-hidden="true">▶ </span>
-                {labels[mode]}
-              </button>
-            </div>
-          )}
-        </section>
-        <aside>
-          <section className="panel stats" aria-live="polite">
-            <div>
-              Pontos<b>{String(game.score).padStart(6, "0")}</b>
-            </div>
-            <div>
-              Linhas<b>{game.lines}</b>
-            </div>
-            <div>
-              Nível<b>{level}</b>
-            </div>
-          </section>
-          <section className="panel next">
-            Próxima
-            <Preview piece={game.next} />
-          </section>
-          <section className="panel guide">
-            <header>Controles</header>
-            <div>
-              <span>
-                <kbd>←</kbd> <kbd>→</kbd>
-              </span>
-              Mover
-            </div>
-            <div>
-              <kbd>↑</kbd>Girar
-            </div>
-            <div>
-              <kbd>↓</kbd>Descer
-            </div>
-            <div>
-              <kbd>Espaço</kbd>Soltar
-            </div>
-            <div>
-              <kbd>P</kbd>Pausar
-            </div>
-          </section>
-          {mode === "playing" && (
-            <button className="pause" onClick={toggle}>
-              Ⅱ Pausar
-            </button>
-          )}
-        </aside>
-      </div>
-      <nav aria-label="Comandos de jogo">
-        {controls.map(([action, icon, name]) => (
-          <button
-            key={action}
-            disabled={mode !== "playing"}
-            aria-label={name}
-            onClick={() => move(action)}
-          >
-            {icon}
-          </button>
-        ))}
-      </nav>
-      <p>
-        Complete linhas para marcar pontos. A cada 5 linhas, a velocidade
-        aumenta.
-      </p>
+    <main
+      tabIndex={-1}
+      ref={main}
+      className={inGame ? "game" : screen}
+      onClickCapture={() => audio.current?.unlock()}
+      onPointerDownCapture={() => audio.current?.unlock()}
+    >
+      <Logo />
+      {screen === "menu" && (
+        <Menu best={best} start={start} navigate={navigate} />
+      )}
+      {screen === "settings" && (
+        <Settings
+          settings={settings}
+          configure={configure}
+          navigate={navigate}
+          error={settingsError}
+        />
+      )}
+      {screen === "hall" && (
+        <Hall
+          records={records}
+          best={best}
+          start={start}
+          navigate={navigate}
+          clear={() => updateRecords([])}
+          click={() => audio.current.play("menu")}
+        />
+      )}
+      {screen === "over" && (
+        <Results
+          game={game}
+          best={best}
+          result={result}
+          start={start}
+          navigate={navigate}
+          save={(name) => {
+            const next = rename(records, result.id, name);
+            updateRecords(next);
+            audio.current.play("menu");
+            return next.find((entry) => entry.id === result.id)?.name;
+          }}
+        />
+      )}
+      {inGame && (
+        <Playfield
+          game={game}
+          best={best}
+          paused={screen === "paused"}
+          move={move}
+          navigate={navigate}
+          impact={impact}
+        />
+      )}
+      {recordError && !inGame && (
+        <p role="alert">
+          Não foi possível atualizar os recordes neste navegador. As mudanças
+          valem apenas nesta aba.
+        </p>
+      )}
     </main>
   );
 }

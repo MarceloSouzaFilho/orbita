@@ -4,6 +4,10 @@ obj/
 node_modules/
 .next/
 out/
+.vercel/
+playwright-report/
+test-results/
+*.tmp
 coverage/
 TestResults/
 .env
