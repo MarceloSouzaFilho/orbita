@@ -21,15 +21,15 @@ Apelidos são texto React com normalização e limite de 16 caracteres. Os dados
 
 ## Capacidade estimada em 2026-12-12
 
-A exportação contém 33 arquivos e 1.526.700 bytes lógicos, incluindo a arte social. Uma amostra em Chromium headless 160 local com gzip e cache imutável dos assets do Next, via `node scripts/measure.mjs` e CDP Network.loadingFinished, mediu 160.376 bytes e 8 requisições no primeiro acesso. A recarga usou 11.363 bytes e 2 requisições de rede para 8 recursos. Partida do início ao fim com movimentos e quedas rápidas após o carregamento, 0 bytes e 0 requisições. Nenhuma origem externa na amostra.
+A exportação contém 33 arquivos e 1.526.727 bytes lógicos, incluindo a arte social. Uma amostra em Chromium headless 160 local com gzip e cache imutável dos assets do Next, via `node scripts/measure.mjs` e CDP Network.loadingFinished, mediu 160.389 bytes e 8 requisições no primeiro acesso. A recarga usou 11.365 bytes e 2 requisições de rede para 8 recursos. Partida do início ao fim com movimentos e quedas rápidas após o carregamento, 0 bytes e 0 requisições. Nenhuma origem externa na amostra.
 
 | Cargas/mês | GB sem cache | Pedidos sem cache | GB com cache | Pedidos com cache |
 | ---: | ---: | ---: | ---: | ---: |
 | 1.000 | 0,160 | 8.000 | 0,011 | 2.000 |
 | 10.000 | 1,604 | 80.000 | 0,114 | 20.000 |
 | 50.000 | 8,019 | 400.000 | 0,568 | 100.000 |
-| 100.000 | 16,038 | 800.000 | 1,136 | 200.000 |
-| 1.000.000 | 160,376 | 8.000.000 | 11,363 | 2.000.000 |
+| 100.000 | 16,039 | 800.000 | 1,137 | 200.000 |
+| 1.000.000 | 160,389 | 8.000.000 | 11,365 | 2.000.000 |
 
 GB decimais. Os extremos multiplicam a mesma medição pelo número de cargas. A 100 mil cargas frias, são 80% da franquia de pedidos e cerca de 16% da transferência. Os pedidos atingem a franquia em 125 mil cargas frias ou 500 mil recargas quentes. Um milhão excede pedidos em ambos os cenários. O modelo não estima preços de expansão. Ao atingir a franquia, aceite indisponibilidade.
 

@@ -38,7 +38,10 @@ export function createAudio() {
   }
 
   function tone(notes, seconds, type, gain, kind) {
-    if (!context || context.state !== "running" || !master) return;
+    if (!context || context.state === "closed" || !master) return;
+    // Durante resume(), o relógio do contexto ainda pode estar parado.
+    // Agende só a última frase de cada tipo para o primeiro instante audível.
+    if (context.state !== "running") stop(kind);
     try {
       if (voices.size >= 6) return;
       const osc = context.createOscillator();

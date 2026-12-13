@@ -7,11 +7,14 @@ test("audio is lazy, bounded and stops while muted or paused", (t) => {
   let count = 0,
     active = 0,
     gain;
+  let context;
   class AudioContext {
     constructor() {
       count++;
+      context = this;
     }
-    state = "running";
+    state = "suspended";
+    async resume() {}
     currentTime = 1;
     createGain() {
       const node = {
@@ -51,6 +54,11 @@ test("audio is lazy, bounded and stops while muted or paused", (t) => {
   audio.unlock();
   assert.equal(count, 1);
   assert.equal(gain.value, 0.6);
+  audio.play("menu");
+  assert.equal(active, 1);
+  audio.play("start");
+  assert.equal(active, 1);
+  context.state = "running";
   for (let n = 0; n < 20; n++) audio.play("rotate");
   assert.equal(active, 6);
   audio.configure({ ...defaults, muted: true });
