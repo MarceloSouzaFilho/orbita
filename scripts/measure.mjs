@@ -17,6 +17,7 @@ console.log(
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
+    locale: "pt-BR",
     viewport: { width: 1200, height: 630 },
     reducedMotion: "reduce",
   });

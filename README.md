@@ -1,8 +1,8 @@
-# Órbita | AIvengers
+# Órbita
 
 ![Menu do Órbita](public/share.png)
 
-Arcade espacial de blocos em português brasileiro. A equipe AIvengers reuniu Atlas na integração, Newton no motor, Pixel na experiência visual e sonora, Sherlock nos testes e Sentinel na segurança.
+Arcade espacial de blocos gratuito, sem anúncios, em português brasileiro e inglês.
 
 ## Como jogar
 
@@ -16,7 +16,29 @@ Escolha **Jogar**. Encaixe peças de dois a cinco blocos na grade de 9 × 16. O 
 | Soltar | Espaço |
 | Pausar ou continuar | P ou Esc |
 
-Há botões de toque em telas menores. Sair da janela pausa a partida. Recarregar a página a descarta. O jogo respeita a preferência de movimento reduzido.
+No celular, consulte a legenda antes de jogar ou durante a pausa. Durante a partida ela sai da tela para liberar espaço. Toque para executar uma ação. Mantenha pressionado para mover à esquerda, à direita ou para baixo. Girar e soltar executam uma vez por toque. Na pausa, continue, ajuste o áudio ou idioma, confirme o reinício ou volte ao menu para abandonar a partida. Sair da janela pausa a partida. Recarregar a página a descarta. O jogo respeita a preferência de movimento reduzido.
+
+## Idioma
+
+Na primeira visita, o jogo usa a primeira preferência de `navigator.languages` ou, na ausência dela, `navigator.language`. Apenas pt-BR seleciona português. Outros valores, inclusive pt-PT e valores ausentes, selecionam inglês. Isso não identifica país nem localização. Em **Configurações → Idioma** ou **Settings → Language**, escolha Português (Brasil) ou English, inclusive durante a pausa. A escolha tem prioridade nas próximas visitas via `orbita.language.v1`. Sem armazenamento, vale na sessão atual. O idioma muda a apresentação de datas e números, preservando pontos e apelidos.
+
+## Apoio voluntário
+
+O jogo inteiro funciona sem contribuições. Quando habilitado, **Apoiar o projeto** oferece Bitcoin on-chain na rede principal, sem valor mínimo no jogo, recompensa, anúncio ou intermediário. A carteira pode aplicar limites e taxas. O aplicativo não observa a rede, identifica doadores, confirma recebimentos nem registra contribuições. O registro público da blockchain e a reutilização do endereço permitem relacionar transações. A hospedagem e a carteira têm suas próprias políticas de privacidade.
+
+### Configuração local
+
+1. Se ainda não existir, copie `.env.example` para `.env.local` na raiz. Deixe `NEXT_PUBLIC_BITCOIN_ADDRESS=` vazio para desativar. Para teste isolado use somente um endereço sintético válido de Bitcoin mainnet, sem movimentar fundos. Informe apenas o endereço, sem URI ou parâmetros.
+2. Reinicie o desenvolvimento ou rode `npm run build` e `npm start`. O build valida formato, rede e checksum (Legacy, P2SH, SegWit nativo e Taproot). Sem configuração válida, o build avisa e omite a opção. A validação não prova titularidade e algumas redes compartilham formatos.
+3. Confira o endereço completo, a cópia e o QR decodificado. O build gera o QR localmente com a mesma URI `bitcoin:<endereço>` do link de carteira, sem valor. A abertura depende de um aplicativo compatível. Se a cópia automática falhar, selecione o texto. Nenhum envio é automático.
+
+### Vercel
+
+O titular autorizou apoio voluntário no Hobby. A compatibilidade com o plano permanece sem confirmação da Vercel. Recomenda-se consultar o suporte e desativar o recurso em caso de incompatibilidade. Em Project → Settings → Environment Variables, mantenha vazios Preview e Development para estas duas variáveis. Com autorização do titular, em **Production**, defina `NEXT_PUBLIC_BITCOIN_ADDRESS` com o endereço público de recebimento on-chain da BlueWallet e `BITCOIN_SUPPORT_APPROVED=true`. Mantenha disponíveis as variáveis de sistema da Vercel para identificar o ambiente. Em CI ou Vercel o build exige produção e autorização explícita. Não publique uma exportação de teste local.
+
+O endereço público permite receber e fica exposto no site e no QR. A chave privada permite gastar. Nunca forneça chave, seed, senha, backup, chave estendida ou acesso à carteira. O Git ignora o arquivo local, mas variáveis NEXT_PUBLIC_ incorporadas ao build são públicas. Restrinja o acesso ao projeto e revise alterações com outra pessoa.
+
+Para trocar ou remover o endereço, atualize ou exclua a variável, retire a autorização se desativar e faça novo build e deploy autorizados. Compare todos os caracteres com a carteira de origem antes de liberar. Builds antigos e cópias em cache podem conservar o destino anterior. Em caso de divergência, suspenda a distribuição.
 
 ## Recordes e áudio
 
@@ -49,13 +71,14 @@ Com a versão compilada em execução, use outro terminal na raiz.
 
 ```powershell
 npm run test:e2e
+npm run test:global
 node scripts/measure.mjs
 ```
 
-O teste padrão usa Chromium headless. Para Firefox ou WebKit, instale os binários com `node node_modules/playwright-core/cli.js install firefox webkit`. Defina `$env:BROWSER = "firefox"` ou `"webkit"` antes de executar os testes. Use `"msedge"` com o Edge instalado. Remova a variável com `Remove-Item Env:BROWSER` ao terminar. As medições usam Chromium. Extensões e programas que injetam requisições externas podem reprovar o teste de rede. Não publique logs brutos.
+A suíte global usa Chromium ou WebKit. Sem apoio, deixe TEST_ADDRESS ausente. Para verificar o QR, defina TEST_ADDRESS no processo de teste com o mesmo endereço sintético do build. O teste padrão usa Chromium headless. Para Firefox ou WebKit, instale os binários com `node node_modules/playwright-core/cli.js install firefox webkit`. Defina `$env:BROWSER = "firefox"` ou `"webkit"` antes de executar os testes. Use `"msedge"` com o Edge instalado. Remova a variável com `Remove-Item Env:BROWSER` ao terminar. As medições usam Chromium. Extensões e programas que injetam requisições externas podem reprovar o teste de rede. Não publique logs brutos.
 
 ## Arquitetura e publicação
 
 Next.js e React geram o HTML inicial sem ler dados privados. Após hidratação, a interface carrega as preferências. O motor JS puro fornece eventos de encaixe, linha e nível para a apresentação. A [exportação estática](https://nextjs.org/docs/app/guides/static-exports) gera `out/`. O servidor Node local serve apenas esses arquivos. Não há servidor de aplicação em produção, banco, funções de jogo, fontes remotas ou arquivos de música. A CI valida instalação, testes, build e Playwright em Chromium, Firefox e WebKit em PRs e alterações de código na main.
 
-A política **Free First, Scale Later** permite apenas uso pessoal e não comercial no Vercel Hobby, sem cartão, compra, upgrade, cobrança extra ou domínio pago. Prefira pausar a contratar. Consulte o [guia de lançamento](RELEASE.md) antes de conectar a integração. A publicação e o merge dependem de aprovação do Product Owner.
+A política **Free First, Scale Later** permite apenas uso pessoal e não comercial no Vercel Hobby, sem cartão, compra, upgrade, cobrança extra ou domínio pago. Prefira pausar a contratar. Consulte o [guia de lançamento](RELEASE.md) antes de alterar a produção. A publicação e o merge dependem de aprovação do Product Owner.

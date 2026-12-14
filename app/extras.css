@@ -1,0 +1,70 @@
+.sheet select {
+  font: inherit;
+  max-width: 65%;
+  background: #261e59;
+  border: 1px solid #ac96ff;
+  color: white;
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 44px;
+}
+.actions button.support-link {
+  font-size: 16px;
+  min-height: 44px;
+  color: #ffce92;
+  box-shadow: none;
+  border: 1px solid #f898455e;
+  background: #190e38b0;
+}
+.support-link span,
+.contribution strong {
+  color: #ffb458;
+}
+.support-link span {
+  font-size: 21px;
+}
+.support .sheet {
+  gap: 10px;
+  width: min(94vw, 470px);
+  padding: clamp(14px, 4vw, 26px);
+}
+.contribution h2 {
+  font-size: clamp(20px, 5vw, 26px);
+}
+.contribution img {
+  align-self: center;
+  max-width: 100%;
+  height: auto;
+  background: white;
+}
+.contribution code {
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+  font: 16px/1.45 monospace;
+  background: #100b26;
+  padding: 10px;
+  border-radius: 6px;
+}
+.contribution a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: #ffc172;
+  font-weight: bold;
+}
+.contribution [role="status"] {
+  font-size: 14px;
+  color: #a6ffdc;
+}
+.contribution [role="status"]:empty {
+  display: none;
+}
+.contribution button:not(.back) {
+  background: #ffb458;
+  color: #241738;
+  border-color: #ffd49d;
+}
+.support h1 {
+  font-size: min(5vh, 10vw);
+}
