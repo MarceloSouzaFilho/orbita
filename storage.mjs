@@ -51,10 +51,10 @@ export function saveSettings(settings) {
   return write(settingsKey, settingsFor(settings));
 }
 
-function nickname(name) {
+function nickname(name, fallback = "Piloto") {
   const text = typeof name === "string" ? name : "";
   const clean = text.normalize("NFC").replace(/[\p{Cc}\p{Bidi_Control}]/gu, "");
-  return Array.from(clean.trim()).slice(0, 16).join("").trim() || "Piloto";
+  return Array.from(clean.trim()).slice(0, 16).join("").trim() || fallback;
 }
 
 function validId(id) {
@@ -105,7 +105,7 @@ export function saveRecords(records) {
   return ranked.length > 0 && write(recordsKey, ranked);
 }
 
-export function finish(records, game, id) {
+export function finish(records, game, id, fallback) {
   const current = rank(records);
   const previousBest = current[0]?.score ?? 0;
   if (
@@ -118,7 +118,7 @@ export function finish(records, game, id) {
   }
   const result = {
     id,
-    name: nickname(""),
+    name: nickname("", fallback),
     score: game.score,
     lines: game.lines,
     level: levelFor(game.lines),
@@ -133,8 +133,8 @@ export function finish(records, game, id) {
   };
 }
 
-export function rename(records, id, name) {
+export function rename(records, id, name, fallback) {
   return records.map((entry) =>
-    entry.id === id ? { ...entry, name: nickname(name) } : entry,
+    entry.id === id ? { ...entry, name: nickname(name, fallback) } : entry,
   );
 }

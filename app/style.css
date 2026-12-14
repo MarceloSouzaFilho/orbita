@@ -108,7 +108,7 @@ p {
 .menu {
   position: relative;
   isolation: isolate;
-  padding: 36px 0 68px;
+  padding: 18px 0;
   background: radial-gradient(ellipse at 50% 33%, #773dc942, transparent 50%);
 }
 .menu h1 {
@@ -175,15 +175,83 @@ p {
   font-size: clamp(22px, 5vw, 28px);
   letter-spacing: 0.065em;
 }
-footer {
-  position: absolute;
-  bottom: 22px;
-  font-size: 13px;
-  letter-spacing: 0.045em;
-  color: #c7bce5;
+.legend {
+  color: #efeafe;
+  text-align: center;
 }
-footer strong {
-  color: #e8dfff;
+.menu .legend {
+  width: min(94vw, 440px);
+  margin-top: clamp(21px, 3svh, 36px);
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #7663ad;
+  background: #100e2bef;
+}
+.legend h3 {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9bff5;
+  margin: 0;
+}
+.legend ul {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  text-align: left;
+}
+.legend svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.legend kbd {
+  margin-left: auto;
+  font-size: 12px;
+  text-align: center;
+}
+.drop-hint svg,
+.game nav .drop {
+  color: #ffdc57;
+}
+.rotate-hint svg,
+.game nav .rotate {
+  color: #74ffff;
+}
+.pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pause-actions button {
+  flex: auto;
+  padding-inline: 7px;
+}
+@media (max-width: 380px), (pointer: coarse) {
+  .legend kbd {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .paused {
+    gap: 12px;
+    padding: 14px;
+  }
+  .legend ul {
+    column-gap: 8px;
+  }
+  .legend li {
+    font-size: 13px;
+  }
 }
 .floaters {
   position: absolute;
@@ -308,6 +376,9 @@ input[type="range"] {
 .empty {
   padding: 30px 0;
   font-size: 17px;
+}
+.mobile-date {
+  display: none;
 }
 table {
   border-collapse: collapse;
@@ -484,22 +555,6 @@ form input::placeholder {
   border: 2px dashed var(--color);
   opacity: 0.55;
 }
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-}
-.overlay:has(strong) {
-  background: #090922cc;
-  border-radius: inherit;
-}
-.overlay strong {
-  font-size: clamp(20px, 4vw, 32px);
-}
 aside {
   width: clamp(110px, 24vw, 210px);
   display: flex;
@@ -579,16 +634,18 @@ nav {
   display: none;
 }
 
-.game p {
+.game .instructions {
   margin: 16px 10px 0;
   font-size: 13px;
 }
 .game .pause {
   padding: 9px 5px;
 }
-.board,
-nav {
+.game nav,
+.game nav button,
+.game .pause {
   touch-action: none;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -648,8 +705,7 @@ nav {
 }
 .actions,
 .sheet,
-.console,
-.overlay {
+.console {
   animation: enter 0.24s ease-out both;
 }
 @keyframes drift {
@@ -733,7 +789,7 @@ nav {
 }
 @media (max-width: 680px), (pointer: coarse), (max-height: 710px) {
   .game {
-    --cell: min(6.2vw, 4.25svh, 40px);
+    --cell: min(6.2vw, 4.25svh, (100svh - 125px - 10svh) / 16, 40px);
   }
   .guide {
     display: none;
@@ -749,8 +805,8 @@ nav {
     font-size: 24px;
     padding: 0;
   }
-  nav button:disabled {
-    opacity: 0.6;
+  .stats {
+    letter-spacing: 0.06em;
   }
   .stats {
     grid-template-columns: 1fr;
@@ -769,8 +825,8 @@ nav {
     width: min(31vw, 175px);
     gap: 10px;
   }
-  .game p {
-    max-width: 340px;
+  .game .instructions {
+    display: none;
   }
 }
 @media (max-width: 600px) {
@@ -778,9 +834,8 @@ nav {
   .floaters div:nth-child(4) {
     display: none;
   }
-  .floaters div:nth-child(3) {
-    left: 8%;
-    top: 11%;
+  .floaters div {
+    display: none;
   }
   .hall .sheet {
     padding-inline: 10px;
@@ -797,6 +852,10 @@ nav {
   }
   tr > :last-child {
     display: none;
+  }
+  .mobile-date {
+    display: block;
+    font-size: 11px;
   }
   .settings label {
     cursor: pointer;
@@ -822,7 +881,7 @@ nav {
   .floaters div:nth-child(3) {
     top: 5%;
   }
-  .game p {
+  .game .instructions {
     display: none;
   }
 }
@@ -830,7 +889,7 @@ nav {
   .game {
     flex-direction: row;
     gap: 18px;
-    --cell: min(5.4svh, 5.8vw);
+    --cell: min(5.4svh, 4.8vw);
     --mini: 14px;
     padding: 6px 0;
   }
@@ -860,7 +919,7 @@ nav {
     font-size: 11px;
   }
   aside {
-    width: min(25vw, 150px);
+    width: clamp(105px, 25vw, 150px);
     gap: 7px;
   }
   .preview {

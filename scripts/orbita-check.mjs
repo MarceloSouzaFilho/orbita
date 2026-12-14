@@ -102,6 +102,7 @@ async function scenario(width, height, test, fault) {
     }, fault);
     await page.goto(origin, { waitUntil: "networkidle" });
     await visible(button(page, "Jogar"));
+    assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
     await test(page, width, fault);
     assert.deepEqual(issues, []);
     console.log("OK", label);
@@ -144,6 +145,9 @@ async function gameplay(page, width) {
   const press = (name) =>
     touch ? button(page, name).tap() : click(page, name);
   const blocks = page.locator(".board .block:not(.ghost)");
+  const legend = page.locator(".legend");
+  await visible(legend);
+  assert.match(await legend.innerText(), /complete linhas/i);
   await layout(page);
   if (process.env.PREVIEW)
     await page.screenshot({ path: process.env.PREVIEW + width + ".png" });
@@ -187,6 +191,9 @@ async function gameplay(page, width) {
   );
   await press("Pausar");
   await visible(button(page, "Continuar"));
+  await visible(legend);
+  assert.match(await legend.innerText(), /complete linhas/i);
+  await layout(page);
   await press("Continuar");
   await visible(button(page, "Pausar"));
   if (!touch) {

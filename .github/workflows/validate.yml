@@ -46,3 +46,5 @@ jobs:
           npm run test:e2e
           BROWSER=firefox npm run test:e2e
           BROWSER=webkit npm run test:e2e
+          npm run test:global
+          BROWSER=webkit npm run test:global

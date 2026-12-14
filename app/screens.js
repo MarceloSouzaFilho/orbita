@@ -1,3 +1,5 @@
+import { useLocale } from "./i18n";
+import { Legend } from "./playfield";
 import { useState } from "react";
 import { levelFor } from "../game.mjs";
 
@@ -36,23 +38,26 @@ export function Logo() {
 }
 
 function Best({ value }) {
+  const { t, number } = useLocale();
   return (
     <div className="best">
       <Icon name="trophy" />
-      Recorde <b>{String(value).padStart(6, "0")}</b>
+      {t.best} <b>{number(value)}</b>
     </div>
   );
 }
 
 function Back({ navigate }) {
+  const { t } = useLocale();
   return (
     <button className="back" onClick={() => navigate("menu")}>
-      Voltar ao menu
+      {t.back}
     </button>
   );
 }
 
-export function Menu({ best, start, navigate }) {
+export function Menu({ best, start, navigate, support }) {
+  const { t } = useLocale();
   return (
     <>
       <div className="floaters" aria-hidden="true">
@@ -67,39 +72,63 @@ export function Menu({ best, start, navigate }) {
           </div>
         ))}
       </div>
-      <section className="actions" aria-label="Menu principal">
+      <section className="actions" aria-label={t.menu}>
         <Best value={best} />
         <button className="play" onClick={start}>
           <Icon name="play" />
-          Jogar
+          {t.play}
         </button>
         <button onClick={() => navigate("hall")}>
           <Icon name="records" />
-          Recordes
+          {t.scores}
         </button>
         <button onClick={() => navigate("settings")}>
           <Icon name="settings" />
-          Configurações
+          {t.settings}
         </button>
+        {support && (
+          <button className="support-link" onClick={() => navigate("support")}>
+            <span aria-hidden="true">₿</span>
+            {t.support}
+          </button>
+        )}
       </section>
-      <footer>
-        <span lang="en">
-          Developed by <strong>AIvengers</strong>
-        </span>{" "}
-        · v1.0.0
-      </footer>
+      <Legend />
     </>
   );
 }
 
-export function Settings({ settings, configure, navigate, error }) {
+export function Settings({
+  settings,
+  configure,
+  navigate,
+  error,
+  chooseLanguage,
+  fromPause,
+}) {
+  const { t, locale, number } = useLocale();
   return (
     <section className="sheet">
-      <h2>Configurações</h2>
+      <h2>{t.settings}</h2>
+      <label>
+        {t.language}
+        <select
+          aria-label={t.language}
+          value={locale}
+          onChange={(e) => chooseLanguage(e.target.value)}
+        >
+          <option lang="pt-BR" value="pt-BR">
+            Português (Brasil)
+          </option>
+          <option lang="en" value="en">
+            English
+          </option>
+        </select>
+      </label>
       {[
-        ["effects", "Efeitos sonoros"],
-        ["music", "Música ambiente"],
-        ["muted", "Silenciar"],
+        ["effects", t.effects],
+        ["music", t.music],
+        ["muted", t.mute],
       ].map(([key, label]) => (
         <label key={key}>
           {label}
@@ -111,9 +140,9 @@ export function Settings({ settings, configure, navigate, error }) {
         </label>
       ))}
       <label className="volume">
-        Volume geral <span>{settings.volume}%</span>
+        {t.volume} <span>{number(settings.volume)}%</span>
         <input
-          aria-label="Volume geral"
+          aria-label={t.volume}
           type="range"
           min="0"
           max="100"
@@ -123,33 +152,35 @@ export function Settings({ settings, configure, navigate, error }) {
           }
         />
       </label>
-      {error && (
-        <p role="alert">
-          As preferências valem apenas nesta aba. O navegador não conseguiu
-          salvá-las.
-        </p>
+      {error && <p role="alert">{t.settingsError}</p>}
+      {fromPause ? (
+        <button className="back" onClick={() => navigate("paused")}>
+          {t.backPause}
+        </button>
+      ) : (
+        <Back navigate={navigate} />
       )}
-      <Back navigate={navigate} />
     </section>
   );
 }
 
 export function Hall({ records, best, start, navigate, clear, click }) {
+  const { t, number, date } = useLocale();
   const [confirm, setConfirm] = useState(false);
   return (
     <section className="sheet">
-      <h2>Hall da Fama</h2>
+      <h2>{t.hall}</h2>
       <Best value={best} />
       {records.length ? (
-        <table aria-label="Recordes locais">
+        <table aria-label={t.local}>
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Apelido</th>
-              <th scope="col">Pontos</th>
-              <th scope="col">Linhas</th>
-              <th scope="col">Nível</th>
-              <th scope="col">Data</th>
+              <th scope="col">{t.nickname}</th>
+              <th scope="col">{t.score}</th>
+              <th scope="col">{t.lines}</th>
+              <th scope="col">{t.level}</th>
+              <th scope="col">{t.date}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,33 +189,36 @@ export function Hall({ records, best, start, navigate, clear, click }) {
                 <td>{i + 1}</td>
                 <td>
                   <bdi>{entry.name}</bdi>
+                  <small className="mobile-date">
+                    {date(new Date(entry.date))}
+                  </small>
                 </td>
-                <td>{entry.score}</td>
-                <td>{entry.lines}</td>
-                <td>{entry.level}</td>
-                <td>{new Date(entry.date).toLocaleDateString("pt-BR")}</td>
+                <td>{number(entry.score)}</td>
+                <td>{number(entry.lines)}</td>
+                <td>{number(entry.level)}</td>
+                <td>{date(new Date(entry.date))}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
         <p className="empty">
-          Ainda não há recordes.
+          {t.empty}
           <br />
-          Complete uma linha para entrar no Hall da Fama!
+          {t.emptyHint}
         </p>
       )}
-      <p>Os recordes ficam apenas neste navegador.</p>
+      <p>{t.localOnly}</p>
       {confirm ? (
         <>
-          <p role="alert">Apagar todos os recordes? Esta ação é permanente.</p>
+          <p role="alert">{t.clearWarning}</p>
           <button
             onClick={() => {
               click();
               setConfirm(false);
             }}
           >
-            Cancelar
+            {t.cancel}
           </button>
           <button
             className="danger"
@@ -194,13 +228,13 @@ export function Hall({ records, best, start, navigate, clear, click }) {
               setConfirm(false);
             }}
           >
-            Confirmar limpeza
+            {t.confirm}
           </button>
         </>
       ) : (
         <>
           <button className="play" onClick={start}>
-            Jogar
+            {t.play}
           </button>
           <Back navigate={navigate} />
           {!!records.length && (
@@ -211,7 +245,7 @@ export function Hall({ records, best, start, navigate, clear, click }) {
                 setConfirm(true);
               }}
             >
-              Limpar recordes
+              {t.clear}
             </button>
           )}
         </>
@@ -221,6 +255,7 @@ export function Hall({ records, best, start, navigate, clear, click }) {
 }
 
 export function Results({ game, best, result, save, start, navigate }) {
+  const { t, number } = useLocale();
   const [name, setName] = useState("");
   const [saved, setSaved] = useState("");
   const { previousBest, isRecord, position } = result;
@@ -235,36 +270,38 @@ export function Results({ game, best, result, save, start, navigate }) {
           ))}
         </div>
       )}
-      <h2>{isRecord ? "NOVO RECORDE!" : "Fim de jogo"}</h2>
+      <h2>{isRecord ? t.record : t.over}</h2>
       <div className="score" role="status">
-        {game.score} pontos
+        {number(game.score)} {t.points}
       </div>
       {isRecord && (
         <p>
-          Recorde anterior {previousBest} ·{" "}
-          <strong>+{game.score - previousBest} pontos</strong>
+          {t.previous} {number(previousBest)} ·{" "}
+          <strong>
+            +{number(game.score - previousBest)} {t.points}
+          </strong>
         </p>
       )}
       <dl>
         <div>
-          <dt>Linhas</dt>
-          <dd>{game.lines}</dd>
+          <dt>{t.lines}</dt>
+          <dd>{number(game.lines)}</dd>
         </div>
         <div>
-          <dt>Nível</dt>
-          <dd>{levelFor(game.lines)}</dd>
+          <dt>{t.level}</dt>
+          <dd>{number(levelFor(game.lines))}</dd>
         </div>
         <div>
-          <dt>Recorde</dt>
-          <dd>{best}</dd>
+          <dt>{t.best}</dt>
+          <dd>{number(best)}</dd>
         </div>
       </dl>
       {position && (
         <>
-          <strong>{position}º lugar no Hall da Fama</strong>
+          <strong>{t.place.replace("{position}", number(position))}</strong>
           {saved ? (
             <p role="status">
-              Apelido salvo como <bdi>{saved}</bdi>.
+              {t.saved} <bdi>{saved}</bdi>.
             </p>
           ) : (
             <form
@@ -274,22 +311,22 @@ export function Results({ game, best, result, save, start, navigate }) {
               }}
             >
               <input
-                aria-label="Apelido"
-                placeholder="Apelido (Piloto)"
+                aria-label={t.nickname}
+                placeholder={t.nickname + " (" + t.pilot + ")"}
                 autoComplete="off"
                 maxLength={16}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
-              <button>Salvar apelido</button>
+              <button>{t.save}</button>
             </form>
           )}
         </>
       )}
       <button className="play" onClick={start}>
-        Jogar novamente
+        {t.again}
       </button>
-      <button onClick={() => navigate("hall")}>Ver recordes</button>
+      <button onClick={() => navigate("hall")}>{t.view}</button>
       <Back navigate={navigate} />
     </section>
   );
