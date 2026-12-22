@@ -14,7 +14,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       BROWSER: chromium
@@ -29,7 +29,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium firefox webkit
+      - name: Preparar navegadores
+        run: |
+          # O espelho regional excedeu o tempo do job em duas execuções.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          if [ -f "$sources" ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' "$sources"
+          fi
+          node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium firefox webkit
       - name: Preparar saída de áudio virtual para Web Audio
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
