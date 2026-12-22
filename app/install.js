@@ -28,7 +28,7 @@ export function useInstallation() {
     window.addEventListener("online", connection);
     window.addEventListener("offline", connection);
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", {updateViaCache:"none"})
+      navigator.serviceWorker.register("/sw.js?v=" + process.env.ORBITA_CACHE_VERSION, {updateViaCache:"none"})
         .then(() => navigator.serviceWorker.ready)
         .then(() => setReady(true))
         .catch(() => setReady(false));
