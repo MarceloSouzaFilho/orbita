@@ -4,6 +4,7 @@ import { useState } from "react";
 import { levelFor } from "../game.mjs";
 
 const icons = {
+  download: "M10 2h4v9h5l-7 7-7-7h5zM3 17h3v3h12v-3h3v6H3z",
   trophy:
     "M5 2h14v2h4v6h-2v2h-3v2h-2v2h-3v3h4v3H7v-3h4v-3H8v-2H6v-2H3v-2H1V4h4z M3 6v3h2V6z M19 6v3h2V6z",
   play: "M4 2h3v2h4v2h3v2h4v2h3v4h-3v2h-4v2h-3v2H7v2H4z",
@@ -56,7 +57,7 @@ function Back({ navigate }) {
   );
 }
 
-export function Menu({ best, start, navigate, support }) {
+export function Menu({ best, start, navigate, support, installed }) {
   const { t } = useLocale();
   return (
     <>
@@ -86,6 +87,12 @@ export function Menu({ best, start, navigate, support }) {
           <Icon name="settings" />
           {t.settings}
         </button>
+        {!installed && (
+          <button className="download" onClick={() => navigate("install")}>
+            <Icon name="download" />
+            {t.download}
+          </button>
+        )}
         {support && (
           <button className="support-link" onClick={() => navigate("support")}>
             <span aria-hidden="true">₿</span>

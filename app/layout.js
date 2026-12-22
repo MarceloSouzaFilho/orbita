@@ -8,10 +8,14 @@ const description = en.desc;
 const origin = process.env.SITE_ORIGIN || "https://playorbita.vercel.app";
 const images = origin ? [new URL("/share.png", origin).href] : undefined;
 
+export const viewport = { themeColor: "#100d30" };
+
 export const metadata = {
   title,
   description,
-  icons: { icon: "/icon.svg" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   openGraph: {
     title,
     description,

@@ -24,6 +24,7 @@ const keys = {
 };
 
 import Support from "./support";
+import { Install, useInstallation } from "./install";
 import { Language, useLocale } from "./i18n";
 import { loadLanguage, saveLanguage } from "../language.mjs";
 
@@ -46,6 +47,7 @@ export default function GameClient({ support }) {
 }
 
 function Game({ support, setLocale }) {
+  const installation = useInstallation();
   const { t, locale } = useLocale();
   const [languageError, setLanguageError] = useState(false);
   useEffect(() => {
@@ -215,8 +217,10 @@ function Game({ support, setLocale }) {
     >
       <Logo />
       {screen === "menu" && (
-        <Menu support={support} best={best} start={start} navigate={navigate} />
+        <Menu support={installation.online && support} best={best} start={start}
+          navigate={navigate} installed={installation.installed} />
       )}
+      {screen === "install" && <Install state={installation} navigate={navigate} />}
       {screen === "support" && support && (
         <Support support={support} navigate={navigate} />
       )}
