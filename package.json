@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/build-worker.mjs",
+    "test:pwa": "node scripts/pwa-check.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test game.test.mjs storage.test.mjs audio.test.mjs bitcoin.test.mjs global.test.mjs",
     "test:global": "node scripts/global-check.mjs",

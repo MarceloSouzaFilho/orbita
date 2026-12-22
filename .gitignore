@@ -19,3 +19,4 @@ TestResults/
 *.user
 *.log
 .DS_Store
+/readme/

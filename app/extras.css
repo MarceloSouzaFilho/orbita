@@ -1,3 +1,65 @@
+.menu .actions {
+  gap: clamp(10px, 1.9svh, 18px);
+}
+.actions button.download {
+  color: #adfff5;
+  background: #112845;
+  border-color: #57cfc8;
+  min-height: 46px;
+}
+.actions button.download svg {
+  color: #6ffff0;
+}
+.installer {
+  gap: 12px;
+  width: min(94vw, 460px);
+}
+.installer img {
+  align-self: center;
+  border-radius: 15px;
+  box-shadow: 0 0 18px #8756ed66;
+}
+.installer [role="status"] {
+  font-weight: bold;
+  color: #82ffe8;
+}
+.installer [role="status"]:empty {
+  display: none;
+}
+.installer h3 {
+  margin: 5px 0 0;
+  font-size: 16px;
+}
+.devices {
+  background: #211a48;
+  border: 1px solid #62548e;
+  border-radius: 12px;
+}
+.devices div + div {
+  border-top: 1px solid #62548e;
+}
+.devices button {
+  width: 100%;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.devices button[aria-expanded="true"] {
+  color: #ffdc57;
+}
+.devices span {
+  font-size: 20px;
+}
+.devices p {
+  padding: 0 14px 14px;
+  text-align: left;
+  text-wrap: pretty;
+}
+.installer .tip {
+  font-size: 14px;
+  color: #c8bde6;
+}
 .sheet select {
   font: inherit;
   max-width: 65%;

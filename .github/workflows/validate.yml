@@ -48,3 +48,5 @@ jobs:
           BROWSER=webkit npm run test:e2e
           npm run test:global
           BROWSER=webkit npm run test:global
+          npm run test:pwa
+          BROWSER=webkit npm run test:pwa

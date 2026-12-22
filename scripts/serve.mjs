@@ -15,6 +15,7 @@ const types = {
   ".ico": "image/x-icon",
   ".txt": "text/plain",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
 };
 const files = new Map();
